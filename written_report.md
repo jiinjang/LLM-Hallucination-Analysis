@@ -2,29 +2,29 @@
 
 ## 1. Motivation
 
-Large language models are increasingly used to answer questions, summarize information, and support decisions. However, these systems can produce hallucinations: statements that sound plausible but are factually incorrect or unsupported by the available evidence. Because hallucinated answers can be fluent and detailed, users may not recognize the error and may make decisions based on inaccurate information.
+People now use large language models to answer questions and summarize information. These systems can also produce hallucinations: statements that sound plausible but are incorrect or unsupported. A confident answer can therefore be misleading even when it is written clearly.
 
-Retrieval-augmented generation (RAG) is one approach that provides a language model with external information. Retrieval can give a model useful evidence, but retrieved information does not guarantee that the final answer is correct. Previous research has therefore created datasets and evaluation methods for studying hallucinations in language-model and RAG systems (Li et al., 2023; Niu et al., 2024; Friel et al., 2024).
+Retrieval-augmented generation (RAG) gives a model external information before it answers. That information can help, but it does not guarantee that the final response is correct. Researchers have created datasets for studying this problem in language-model and RAG settings (Li et al., 2023; Niu et al., 2024; Friel et al., 2024).
 
-The original project proposal planned to compare multiple RAG datasets. To keep the final project appropriate for the course timeline and to make the data analysis fully reproducible, the implemented project focuses on the QA portion of HaluEval. This narrower scope allows a direct comparison between a correct answer and a hallucinated answer for the same question.
+My proposal planned to compare multiple RAG datasets. During implementation, I narrowed the project to the QA portion of HaluEval. This gave me one dataset that I could inspect carefully and a direct pairwise comparison for each question.
 
 ## 2. Claim
 
-Simple and interpretable text features, especially answer length and similarity to supporting knowledge, can reveal hallucination-related patterns and distinguish correct and hallucinated answers in the HaluEval QA dataset.
+Answer length and similarity to the supporting knowledge can reveal useful differences between correct and hallucinated answers in the HaluEval QA dataset. I test this claim with descriptive statistics and a small logistic-regression model.
 
-This claim is limited to the HaluEval QA data used in this project. It does not claim that the same features will perform equally well on all real-world language-model responses or all RAG systems.
+The claim applies only to this benchmark. It does not mean that the same features will work equally well for other models, tasks, or real-world RAG responses.
 
 ## 3. Related Work
 
-Li et al. (2023) introduced HaluEval, a large-scale benchmark for evaluating hallucinations in language models. Their work showed that language models can have difficulty recognizing hallucinations and that external knowledge and additional reasoning can help with detection. This project uses the HaluEval QA data, but focuses on simple exploratory features rather than developing a new hallucination-detection method.
+Li et al. (2023) introduced HaluEval, a benchmark for evaluating hallucinations in language models. They found that models can have difficulty recognizing hallucinations and that external knowledge can help with detection. I use the QA portion of HaluEval, but my goal is exploratory analysis rather than a new detection method.
 
-Research on hallucination has also examined its causes, categories, and mitigation methods. Huang et al. (2025) reviewed hallucination taxonomies and approaches for detection and reduction. Perković et al. (2024) discussed why hallucinations occur and described possible ways to address them. These studies provide background for interpreting answer-level patterns, but they do not replace direct analysis of the dataset used here.
+Huang et al. (2025) reviewed hallucination categories, causes, and detection methods. Perković et al. (2024) discussed why hallucinations occur and how researchers might reduce them. I use these papers to frame the analysis, while the measurements in this report come from the HaluEval file.
 
-For retrieval-augmented systems, Niu et al. (2024) introduced RAGTruth, an annotated corpus for studying hallucinations in RAG responses. Friel et al. (2024) introduced RAGBench, an explainable benchmark for evaluating retrieval-augmented generation across tasks and domains. These datasets are relevant to the original proposal and could support a larger follow-up study. The current project is different because it analyzes HaluEval QA records with Pandas, visualizations, TF-IDF similarity, and a small logistic-regression model instead of comparing multiple RAG benchmarks.
+For retrieval-augmented systems, Niu et al. (2024) introduced RAGTruth, an annotated corpus of RAG responses. Friel et al. (2024) introduced RAGBench, which evaluates RAG across tasks and domains. I did not analyze either dataset in the final implementation. They remain useful options for a follow-up study. My implementation instead uses Pandas, Matplotlib, TF-IDF similarity, and logistic regression on HaluEval QA records.
 
 ## 4. Research Questions
 
-This project addresses four questions:
+I asked four questions:
 
 1. Do correct and hallucinated answers differ in length?
 2. Are certain words or expressions more common in hallucinated answers?
@@ -46,7 +46,7 @@ Although the file uses the `.json` extension, it is stored as JSON Lines, with o
 
 ### Data inspection and assumptions
 
-The notebook loads the data with Pandas and checks its shape, column names, missing values, and duplicate questions. The dataset has 10,000 rows, four columns, no missing values, and no duplicate questions.
+The notebook loads the file with Pandas and checks its shape, column names, missing values, and duplicate questions. It reports 10,000 rows and four columns. Every column has zero missing values, and the question column has zero duplicates.
 
 The project treats `right_answer` as the correct reference answer and `hallucinated_answer` as the hallucinated response because these labels are provided by HaluEval. The project does not independently fact-check every answer. This assumption is appropriate for an introductory dataset-analysis project because the benchmark already provides the labels, but it means that the results depend on HaluEval's construction and annotation process.
 
@@ -90,25 +90,25 @@ These patterns are descriptive rather than causal. The longer average length of 
 
 ### Similarity to knowledge
 
-The average cosine similarity is **0.323** for correct answers and **0.357** for hallucinated answers. This is the opposite of the initial expectation that correct answers would always be more similar to the supporting knowledge.
+The average cosine similarity is **0.323** for correct answers and **0.357** for hallucinated answers. This is opposite to my initial expectation that correct answers would be more similar to the supporting knowledge.
 
-One possible explanation is that the hallucinated answers are longer and repeat more words from the knowledge text. This finding is important because it shows that textual overlap is not the same as factual support. An answer can use words from the evidence and still contain an incorrect claim.
+The longer hallucinated answers may have more chances to repeat words from the knowledge text. In other words, textual overlap is not the same as factual support. An answer can reuse words from the evidence and still make an incorrect claim.
 
 ### Classification
 
 The logistic regression model achieves **94.5% test accuracy** using only answer length and knowledge similarity. The confusion matrix shows 1,918 correctly classified correct answers, 82 correct answers classified as hallucinated, 138 hallucinated answers classified as correct, and 1,862 correctly classified hallucinated answers.
 
-The result answers the fourth research question positively for this dataset. However, the accuracy should be interpreted cautiously. The large difference in average answer length probably makes the two classes easier to separate than they would be in a more realistic collection of responses. The result is evidence of separability in HaluEval, not proof of a general-purpose hallucination detector.
+For this dataset, the result supports the fourth research question. The accuracy still needs caution. The large length difference probably makes the classes easier to separate than they would be in a more realistic collection of responses. The result shows separability in HaluEval, not a general-purpose hallucination detector.
 
 ## 7. Future Work
 
-The most important next step is to test whether these patterns appear outside HaluEval. The original proposal planned to analyze RAGTruth and RAGBench. A follow-up project could use those datasets to compare hallucination patterns across tasks and domains and to examine how retrieved evidence is used.
+The first next step is to test whether these patterns appear outside HaluEval. My proposal named RAGTruth and RAGBench, so a follow-up project could use those datasets to compare tasks and examine how responses use retrieved evidence.
 
 The classification experiment should also control for answer length. For example, future work could compare responses with similar lengths or evaluate a model after removing length-related features. This would show whether similarity and other features provide useful information beyond the easiest benchmark difference.
 
-Additional limitations should also be considered. HaluEval provides a balanced pair structure that may not match the distribution of real user queries. The answer labels come from the benchmark rather than an independent fact-checking process. The word-frequency method is sensitive to punctuation and does not capture meaning. Finally, cosine similarity measures lexical overlap and may miss paraphrases or contradictions.
+There are several other limitations. HaluEval's balanced pairs may not match real user queries. The labels come from the benchmark rather than from a new fact-checking process. The word-frequency code is sensitive to punctuation and does not capture meaning. Cosine similarity can also miss paraphrases and contradictions.
 
-Future analyses could add semantic similarity, claim-level factual evaluation, better text preprocessing, confidence calibration, and evaluation on external datasets. These steps would help determine whether the observed patterns generalize to real RAG systems and different language-model tasks.
+Future analyses could add semantic similarity, claim-level factual checks, and better preprocessing. Testing on external datasets would show whether the patterns generalize to RAG systems and other language-model tasks.
 
 ## 8. Bibliography
 
